@@ -1,0 +1,7 @@
+# Binarios generados en Windows (no se suben al repo)
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+DVDBounce_Setup.exe
