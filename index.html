@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --danger: #f87171;
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 800px at 20% 10%, #1e3a5f 0%, var(--bg) 55%);
+    color: var(--text);
+    flex-wrap: wrap;
+  }
+
+  .calc {
+    width: min(360px, 100%);
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+
+  .display {
+    background: rgba(0, 0, 0, .35);
+    border-radius: 14px;
+    padding: 18px 16px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .expression {
+    color: var(--muted);
+    font-size: 16px;
+    min-height: 22px;
+    word-break: break-all;
+    text-align: right;
+  }
+
+  .result {
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.1;
+    word-break: break-all;
+    text-align: right;
+  }
+
+  .result.error { color: var(--danger); font-size: 24px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    border: none;
+    border-radius: 14px;
+    padding: 18px 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--panel-2);
+    cursor: pointer;
+    transition: transform .06s ease, filter .15s ease;
+    user-select: none;
+  }
+
+  button:hover { filter: brightness(1.2); }
+  button:active { transform: scale(.95); }
+
+  button.op { background: #475569; color: var(--accent); }
+  button.fn  { background: #64748b; color: #e2e8f0; }
+  button.eq  { background: var(--accent); color: #082f49; grid-column: span 2; }
+  button.zero { grid-column: span 2; }
+  button.danger { color: var(--danger); }
+
+  .history {
+    width: min(360px, 100%);
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    border: 1px solid rgba(255, 255, 255, .08);
+    max-height: 520px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .history h2 {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .history h2 button {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--danger);
+  }
+
+  .history ul {
+    list-style: none;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history li {
+    background: rgba(255, 255, 255, .05);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+
+  .history li:hover { background: rgba(255, 255, 255, .1); }
+
+  .history .h-expr { color: var(--muted); font-size: 13px; }
+  .history .h-res { font-size: 18px; font-weight: 700; text-align: right; }
+  .history .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 20px 0; }
+
+  @media (max-width: 820px) {
+    .history { width: min(360px, 100%); max-height: 220px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="calc">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="grid" id="keys">
+      <button class="fn danger" data-key="C">C</button>
+      <button class="fn" data-key="backspace">⌫</button>
+      <button class="op" data-key="%">%</button>
+      <button class="op" data-key="/">÷</button>
+
+      <button data-key="7">7</button>
+      <button data-key="8">8</button>
+      <button data-key="9">9</button>
+      <button class="op" data-key="*">×</button>
+
+      <button data-key="4">4</button>
+      <button data-key="5">5</button>
+      <button data-key="6">6</button>
+      <button class="op" data-key="-">−</button>
+
+      <button data-key="1">1</button>
+      <button data-key="2">2</button>
+      <button data-key="3">3</button>
+      <button class="op" data-key="+">+</button>
+
+      <button data-key="negate">±</button>
+      <button class="zero" data-key="0">0</button>
+      <button data-key=".">.</button>
+      <button class="eq" data-key="=">=</button>
+    </div>
+  </div>
+
+  <aside class="history">
+    <h2>Historial <button id="clearHistory">Limpiar</button></h2>
+    <ul id="historyList">
+      <li class="empty">Todavía no hay operaciones.</li>
+    </ul>
+  </aside>
+
+<script>
+  const resultEl = document.getElementById('result');
+  const exprEl = document.getElementById('expression');
+  const historyList = document.getElementById('historyList');
+
+  let current = '0';      // número que se está escribiendo
+  let expression = '';    // expresión completa (para mostrar)
+  let previous = null;    // operando anterior
+  let operator = null;    // operador pendiente
+  let waiting = false;    // esperando el siguiente número tras un operador
+  let justEvaluated = false;
+
+  const pretty = s => s.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+
+  function show() {
+    resultEl.textContent = current;
+    resultEl.classList.remove('error');
+    exprEl.textContent = pretty(expression);
+  }
+
+  function inputDigit(d) {
+    if (justEvaluated) { resetAll(); }
+    if (waiting) { current = d; waiting = false; }
+    else if (current === '0' || current === '-0') { current = (current[0] === '-' ? '-' : '') + d; }
+    else if (current.replace('-', '').length < 15) { current += d; }
+    show();
+  }
+
+  function inputDot() {
+    if (justEvaluated) { resetAll(); }
+    if (waiting) { current = '0.'; waiting = false; }
+    else if (!current.includes('.')) { current += '.'; }
+    show();
+  }
+
+  function setOperator(op) {
+    if (operator && !waiting) {
+      const r = compute(previous, current, operator);
+      if (r === null) return error();
+      current = format(r);
+      previous = r;
+    } else {
+      previous = parseFloat(current);
+    }
+    operator = op;
+    waiting = true;
+    justEvaluated = false;
+    expression = format(previous) + op;
+    show();
+  }
+
+  function equals() {
+    if (operator === null || previous === null) return;
+    const r = compute(previous, current, operator);
+    if (r === null) return error();
+    const expr = format(previous) + operator + current + ' =';
+    addHistory(expr, format(r));
+    expression = expr;
+    current = format(r);
+    previous = null;
+    operator = null;
+    waiting = false;
+    justEvaluated = true;
+    show();
+  }
+
+  function compute(a, b, op) {
+    a = parseFloat(a); b = parseFloat(b);
+    if (isNaN(a) || isNaN(b)) return null;
+    let r;
+    switch (op) {
+      case '+': r = a + b; break;
+      case '-': r = a - b; break;
+      case '*': r = a * b; break;
+      case '/': if (b === 0) return null; r = a / b; break;
+      case '%': if (b === 0) return null; r = a % b; break;
+      default: return null;
+    }
+    if (!isFinite(r)) return null;
+    return r;
+  }
+
+  function format(n) {
+    if (typeof n !== 'number') n = parseFloat(n);
+    if (isNaN(n) || !isFinite(n)) return 'Error';
+    // Evita errores de punto flotante como 0.1 + 0.2 = 0.30000000000000004
+    let s = String(Math.round(n * 1e10) / 1e10);
+    if (s.length > 15 && Math.abs(n) >= 1e15) s = n.toExponential(8).replace(/\.?0+e/, 'e');
+    return s;
+  }
+
+  function percent() {
+    current = format(parseFloat(current) / 100);
+    show();
+  }
+
+  function negate() {
+    if (current !== '0') current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    show();
+  }
+
+  function backspace() {
+    if (justEvaluated) return resetAll();
+    if (waiting) return;
+    current = current.length > 1 ? current.slice(0, -1) : '0';
+    if (current === '-') current = '0';
+    show();
+  }
+
+  function resetAll() {
+    current = '0'; expression = ''; previous = null; operator = null;
+    waiting = false; justEvaluated = false;
+    show();
+  }
+
+  function error() {
+    resultEl.textContent = 'Error';
+    resultEl.classList.add('error');
+    expression = '';
+    previous = null; operator = null; waiting = false; justEvaluated = true;
+  }
+
+  function addHistory(expr, res) {
+    const empty = historyList.querySelector('.empty');
+    if (empty) empty.remove();
+    const li = document.createElement('li');
+    li.innerHTML = '<div class="h-expr"></div><div class="h-res"></div>';
+    li.querySelector('.h-expr').textContent = pretty(expr);
+    li.querySelector('.h-res').textContent = res;
+    li.title = 'Usar este resultado';
+    li.addEventListener('click', () => { current = res; justEvaluated = false; show(); });
+    historyList.prepend(li);
+  }
+
+  document.getElementById('clearHistory').addEventListener('click', () => {
+    historyList.innerHTML = '<li class="empty">Todavía no hay operaciones.</li>';
+  });
+
+  function handleKey(key) {
+    if (/^[0-9]$/.test(key)) inputDigit(key);
+    else if (key === '.') inputDot();
+    else if (key === 'Enter' || key === '=') equals();
+    else if (key === 'Escape' || key === 'c' || key === 'C') resetAll();
+    else if (key === 'Backspace') backspace();
+    else if (['+', '-', '*', '/', '%'].includes(key)) setOperator(key);
+  }
+
+  document.getElementById('keys').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const key = btn.dataset.key;
+    if (key === 'negate') negate();
+    else handleKey(key);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') e.preventDefault();
+    handleKey(e.key);
+  });
+
+  show();
+</script>
+</body>
+</html>
